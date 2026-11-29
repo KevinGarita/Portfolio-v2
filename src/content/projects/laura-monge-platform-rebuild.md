@@ -35,7 +35,7 @@ The database keeps the site's SEO correct by itself: redirects, indexable filter
 
 The panel's code is split into small components, hooks and helpers, each with one responsibility and shared across modules where it applies, and documented with JSDoc. Every action has loading, success and error states.
 
-My role was full-stack developer for the panel and the database: requirements, UI design, database design, implementation, Google Cloud setup, tests and CI/CD. The public website was built by another developer, so this case study covers the panel, the database and the infrastructure around them.
+My role was full-stack developer for the panel and the database: requirements, UI design, database design, implementation, Google Cloud setup, analytics and consent setup, tests and CI/CD. The public website was built by another developer, so this case study covers the panel, the database and the infrastructure around them.
 
 ## Architecture
 
@@ -218,6 +218,17 @@ I'm learning cloud engineering, and this was my first real setup:
 - The Google Cloud OAuth client only accepts each environment's authorized origins and redirect URIs.
 
 ![Google Cloud budgets: a spend cap for Agent Platform and a general alert](/projects/laura-monge-platform-rebuild/google-cloud-budget.webp)
+
+## Privacy & consent
+
+Outside the panel, I set up the public website's analytics and legal compliance in Google Tag Manager and Termly. The developer in charge of the public website added the GTM snippet and the routes where the legal pages are embedded; everything else is configured in those two tools, so it changes without a deploy.
+
+- Six policies generated with Termly: privacy, cookies, terms and conditions, disclaimer, accessibility statement and an Impressum for buyers from Germany, a secondary market after the US and Costa Rica. Each has a route in both languages and is linked from the public website's footer.
+- A cookie banner that adapts to the visitor's region, each with its own consent behavior: opt-in where the law requires consent first, as in Europe, and opt-out where notice is enough, as in California.
+- In GTM, GA4, Meta Pixel and the other tags stay blocked until the visitor accepts. Consent Mode v2 runs in advanced mode, so visits from people who decline still reach GA4 as cookieless pings without identifiers, which keeps the traffic the dashboard reports closer to reality.
+- The banner and the footer link to a Data Subject Access Request form, and a "Cookie Preferences" link in the footer lets visitors change their choice at any time.
+
+![Termly banner settings for Europe: decline button, opt-in consent and Google Consent Mode in advanced mode](/projects/laura-monge-platform-rebuild/termly-consent.webp)
 
 ## Testing & CI/CD
 
