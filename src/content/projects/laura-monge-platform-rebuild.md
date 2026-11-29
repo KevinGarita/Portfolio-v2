@@ -192,7 +192,7 @@ Three Vercel Cron routes, each protected with a secret token:
 - Website traffic (6:30): four parallel Search Console queries and two GA4 batch requests of five reports each. Each source is validated with a Zod schema the dashboard shares, and the two are independent: a failed source keeps its last data.
 - AI alt texts (7:00): completes any photo a save couldn't describe, up to 50 per run.
 
-Two more jobs run inside the database with `pg_cron`: indexable filter pages every week and `noindex` every month. The Vercel jobs live in the panel because they need internet access and secrets; the database jobs only need data.
+Three more jobs run inside the database with `pg_cron`: indexable filter pages every week, and `noindex` and the deletion of inactive accounts every month. The Vercel jobs live in the panel because they need internet access and secrets; the database jobs only need data.
 
 ![Vercel Cron Jobs with the alt-text, exchange-rate and site-traffic routes and their daily triggers](/projects/laura-monge-platform-rebuild/vercel-cron-jobs.webp)
 
@@ -229,6 +229,16 @@ Outside the panel, I set up the public website's analytics and legal compliance 
 - The banner and the footer link to a Data Subject Access Request form, and a "Cookie Preferences" link in the footer lets visitors change their choice at any time.
 
 ![Termly banner settings for Europe: decline button, opt-in consent and Google Consent Mode in advanced mode](/projects/laura-monge-platform-rebuild/termly-consent.webp)
+
+### Deleting inactive accounts
+
+The privacy policy keeps client data for up to three years after their last interaction. A monthly `pg_cron` job enforces it, so nobody has to remember to.
+
+- It deletes at three years minus one month. "Up to three years" is a maximum, and with a monthly run, deleting at exactly three years would keep some accounts a few days too long. The extra month means no deletion runs past the limit and leaves time to catch a mistake.
+- Activity is the latest of the account's creation, last sign-in, last session refresh and last favorite, not just the last sign-in. With Google, someone can use the site for years without signing in again.
+- Admins are excluded by role, not by email. The job deletes the user, and the profile and favorites go with it in cascade.
+- If a run would delete more than 20% of clients (and at least 50 accounts), it deletes nothing and logs the error. Each run only takes one month's group of inactive accounts, about 3% of clients, however often people come back, so a much bigger number means something is wrong. After a review, a forced mode that only works from the SQL Editor runs it by hand.
+- 21 tests on a local database cover activity, admins, cascading deletes, the safety threshold and permissions: nobody can run it through the API.
 
 ## Testing & CI/CD
 
